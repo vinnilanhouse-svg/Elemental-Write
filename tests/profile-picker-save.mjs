@@ -40,6 +40,25 @@ try {
   await page.locator(".project-open").first().click();
   const picker = page.getByRole("dialog", { name: /Roteiros de/ });
   await expect(picker).toBeVisible();
+  const firstScript = picker.locator(".project-script-list button").first();
+  const scriptTitle = await firstScript.locator("strong").innerText();
+  await expect(firstScript).toContainText(/\d+ páginas?/);
+  await expect(firstScript).toContainText("Última edição:");
+  await expect(firstScript.locator("time")).toHaveAttribute("datetime", /T/);
+  await picker.getByLabel("Buscar roteiro").fill("titulo inexistente xyz");
+  await expect(picker.locator(".project-script-list button")).toHaveCount(0);
+  await expect(
+    picker.getByText("Nenhum roteiro encontrado. Tente outro título."),
+  ).toBeVisible();
+  await picker.getByLabel("Buscar roteiro").fill(
+    scriptTitle
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase(),
+  );
+  await expect(picker.locator(".project-script-list button")).toHaveCount(1);
+  await picker.getByLabel("Buscar roteiro").fill("");
+
   await picker.locator(".project-script-list button").first().click();
   await page.getByRole("button", { name: "Salvar agora", exact: true }).click();
   await expect(page.locator(".manual-save-notice")).toHaveText("Salvando…");

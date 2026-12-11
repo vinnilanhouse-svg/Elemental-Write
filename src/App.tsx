@@ -1,3 +1,4 @@
+import { ScriptPicker } from "./projects/ScriptPicker";
 import { ProfileEditor } from "./ProfileEditor";
 import {
   useEffect,
@@ -1178,45 +1179,21 @@ export default function App() {
         />
       )}
       {projectPicker && project && (
-        <Modal
-          title={`Roteiros de ${project.title}`}
+        <ScriptPicker
+          project={project}
+          documents={docs}
           close={() => setProjectPicker(false)}
-        >
-          <div className="project-script-list">
-            {docs
-              .filter((d) => d.kind === "script")
-              .map((d) => (
-                <button
-                  className="secondary"
-                  key={d.id}
-                  onClick={() =>
-                    void safe(async () => {
-                      await selectDoc(d);
-                      setProjectPicker(false);
-                    })
-                  }
-                >
-                  <FileText size={18} />
-                  {d.title}
-                </button>
-              ))}
-            {!docs.some((d) => d.kind === "script") && (
-              <p>Este projeto ainda não tem roteiros.</p>
-            )}
-          </div>
-          <div className="modal-actions">
-            <button
-              className="primary"
-              onClick={() => {
-                setProjectPicker(false);
-                newDoc("script");
-              }}
-            >
-              <Plus size={17} />
-              Novo roteiro
-            </button>
-          </div>
-        </Modal>
+          select={(d) =>
+            void safe(async () => {
+              await selectDoc(d);
+              setProjectPicker(false);
+            })
+          }
+          create={() => {
+            setProjectPicker(false);
+            newDoc("script");
+          }}
+        />
       )}
       {help && <Help close={() => setHelp(false)} />}
       {privacyOpen && (

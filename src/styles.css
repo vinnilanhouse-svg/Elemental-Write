@@ -3563,3 +3563,25 @@ p[data-kind="parenthetical"] .page-break:before {
     animation: none;
   }
 }
+
+.script-picker-details {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.script-picker-details strong {
+  overflow-wrap: anywhere;
+}
+.script-picker-details > span,
+.script-picker-count {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.75;
+}
+.script-picker-item > svg {
+  flex-shrink: 0;
+}
+.script-picker-item {
+  width: 100%;
+  padding: 14px;
+}
