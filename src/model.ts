@@ -60,6 +60,7 @@ export type Manuscript = {
   updatedAt: number;
   revision: number;
   mirror?: MirrorData;
+  comments?: import("./comments").ScriptComment[];
 };
 export const id = () => crypto.randomUUID();
 export const block = (kind: Kind = "action", text = ""): Block => ({

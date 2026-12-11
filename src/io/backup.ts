@@ -1,3 +1,4 @@
+import { validateComments } from "../comments";
 import { kinds, type Project, type Manuscript, type ScriptDoc } from "../model";
 import { validateMirror } from "../mirror/model";
 import { validateCover } from "../cover/model";
@@ -81,7 +82,8 @@ export function parseBackup(raw: string): Backup {
         Number.isFinite(d.createdAt) &&
         Number.isFinite(d.updatedAt) &&
         validateDoc(d.doc) &&
-        (d.mirror === undefined || validateMirror(d.mirror)),
+        (d.mirror === undefined || validateMirror(d.mirror)) &&
+        (d.comments === undefined || validateComments(d.comments)),
     )
   )
     throw Error("O backup contém documentos inválidos. Nada foi restaurado.");

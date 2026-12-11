@@ -1,3 +1,4 @@
+import { CommentsPanel } from "./CommentsPanel";
 import { ScriptPicker } from "./projects/ScriptPicker";
 import { ProfileEditor } from "./ProfileEditor";
 import {
@@ -8,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  MessageSquare,
   ArrowUpRight,
   ArrowLeft,
   ChevronDown,
@@ -1599,6 +1601,7 @@ function Workspace({
     [shotLibrary, setShotLibrary] = useState(false),
     [shotMenu, setShotMenu] = useState(false),
     [exporting, setExporting] = useState("");
+  const [commentQuote, setCommentQuote] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState("");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -1971,6 +1974,16 @@ function Workspace({
             ))}
             <span className="toolbar-divider" />
             <button
+              className="icon-button"
+              aria-label="Comentários do roteiro"
+              title="Comentários do roteiro"
+              onClick={() =>
+                setCommentQuote(editor.current?.selectedQuote() || "")
+              }
+            >
+              <MessageSquare size={17} />
+            </button>
+            <button
               className={"icon-button " + (search ? "is-active" : "")}
               aria-label="Buscar no roteiro"
               title="Buscar no roteiro"
@@ -2053,6 +2066,14 @@ function Workspace({
           )}
         </div>
       </div>
+      {commentQuote !== null && (
+        <CommentsPanel
+          comments={value.comments || []}
+          quote={commentQuote}
+          close={() => setCommentQuote(null)}
+          update={(comments) => change({ comments })}
+        />
+      )}
       {search && (
         <div className="search-bar">
           <Search size={16} />

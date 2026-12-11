@@ -26,6 +26,7 @@ import {
 } from "../model";
 import { layout, indents, wrap, characterWidth } from "./layout";
 export type EditorHandle = {
+  selectedQuote: () => string;
   focus: () => void;
   command: (name: string) => void;
   kind: (kind: Kind) => void;
@@ -343,6 +344,19 @@ export const ScreenplayEditor = forwardRef<EditorHandle, Props>(
     useImperativeHandle(
       ref,
       () => ({
+        selectedQuote() {
+          const v = viewRef.current;
+          return v
+            ? v.state.doc
+                .textBetween(
+                  v.state.selection.from,
+                  v.state.selection.to,
+                  "\n",
+                  "\n",
+                )
+                .slice(0, 10000)
+            : "";
+        },
         focus() {
           viewRef.current?.focus();
         },
