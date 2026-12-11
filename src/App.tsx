@@ -1,3 +1,4 @@
+import { ProfileEditor } from "./ProfileEditor";
 import {
   useEffect,
   useRef,
@@ -147,6 +148,8 @@ export default function App() {
   } | null>(null);
   const [iconEdit, setIconEdit] = useState<Project | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [profileEdit, setProfileEdit] = useState(false);
+  const [projectPicker, setProjectPicker] = useState(false);
   const [noticeSeen, setNoticeSeen] = useState(noticeAcknowledged);
   const privacyChannel = useRef<BroadcastChannel | null>(null);
   const beforeNavigate = useRef<() => Promise<boolean>>(async () => true);
@@ -335,13 +338,18 @@ export default function App() {
   const navigate = async (action: () => Promise<void>) => {
     if (await beforeNavigate.current()) await action();
   };
-  const openProject = async (p: Project) => {
+  const openProject = async (p: Project, chooseScript = false) => {
     await navigate(async () => {
       const all = await repository.documents(p.id);
       setDocs(all);
       setProject(p);
       setMirrorFor(null);
-      setActive(all.find((d) => d.kind === "script") || all[0] || null);
+      setActive(
+        chooseScript
+          ? null
+          : all.find((d) => d.kind === "script") || all[0] || null,
+      );
+      setProjectPicker(chooseScript);
       setNavigationOpen(false);
     });
   };
@@ -786,6 +794,16 @@ export default function App() {
         </div>
       </div>
       <div className="sidebar-bottom">
+        <button
+          className="nav-item"
+          onClick={() => {
+            setNavigationOpen(false);
+            setProfileEdit(true);
+          }}
+        >
+          <Pencil size={17} />
+          Editar perfil
+        </button>
         <button className="nav-item" onClick={openPrivacy}>
           <ShieldCheck size={17} />
           Privacidade e seus dados
@@ -867,6 +885,12 @@ export default function App() {
                   {project?.title || "Seu espaço de escrita"}
                 </span>
                 <div className="top-actions">
+                  <button
+                    className="secondary"
+                    onClick={() => setProfileEdit(true)}
+                  >
+                    Editar perfil
+                  </button>
                   <button
                     className="icon-button"
                     aria-label="Privacidade e seus dados"
@@ -956,7 +980,7 @@ export default function App() {
                       <article className="project-card" key={p.id}>
                         <button
                           className="project-open"
-                          onClick={() => void safe(() => openProject(p))}
+                          onClick={() => void safe(() => openProject(p, true))}
                         >
                           <div className={"cover cover-" + (i % 4)}>
                             <span className="cover-number">
@@ -1146,6 +1170,54 @@ export default function App() {
           onError={setToast}
         />
       )}{" "}
+      {profileEdit && profile && (
+        <ProfileEditor
+          profile={profile}
+          update={updatePersonalData}
+          close={() => setProfileEdit(false)}
+        />
+      )}
+      {projectPicker && project && (
+        <Modal
+          title={`Roteiros de ${project.title}`}
+          close={() => setProjectPicker(false)}
+        >
+          <div className="project-script-list">
+            {docs
+              .filter((d) => d.kind === "script")
+              .map((d) => (
+                <button
+                  className="secondary"
+                  key={d.id}
+                  onClick={() =>
+                    void safe(async () => {
+                      await selectDoc(d);
+                      setProjectPicker(false);
+                    })
+                  }
+                >
+                  <FileText size={18} />
+                  {d.title}
+                </button>
+              ))}
+            {!docs.some((d) => d.kind === "script") && (
+              <p>Este projeto ainda não tem roteiros.</p>
+            )}
+          </div>
+          <div className="modal-actions">
+            <button
+              className="primary"
+              onClick={() => {
+                setProjectPicker(false);
+                newDoc("script");
+              }}
+            >
+              <Plus size={17} />
+              Novo roteiro
+            </button>
+          </div>
+        </Modal>
+      )}
       {help && <Help close={() => setHelp(false)} />}
       {privacyOpen && (
         <PrivacyCenter
@@ -1550,6 +1622,37 @@ function Workspace({
     [shotLibrary, setShotLibrary] = useState(false),
     [shotMenu, setShotMenu] = useState(false),
     [exporting, setExporting] = useState("");
+  const [saveNotice, setSaveNotice] = useState("");
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const savingManually = useRef(false);
+  const saveNow = async () => {
+    if (savingManually.current) return;
+    savingManually.current = true;
+    clearTimeout(saveTimer.current);
+    setSaveNotice("Salvando…");
+    const started = Date.now();
+    let ok = false;
+    try {
+      ok = await flushRef.current();
+    } finally {
+      saveTimer.current = setTimeout(
+        () => {
+          setSaveNotice(ok ? "Salvo" : "Não foi possível salvar");
+          savingManually.current = false;
+          saveTimer.current = setTimeout(() => setSaveNotice(""), 2200);
+        },
+        Math.max(0, 450 - (Date.now() - started)),
+      );
+    }
+  };
+  useEffect(
+    () => () => {
+      clearTimeout(saveTimer.current);
+    },
+    [],
+  );
   const flushRef = useRef(flush);
   const applyShot = (id: ShotId) => {
     setShotMenu(false);
@@ -1562,7 +1665,7 @@ function Workspace({
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        void flushRef.current();
+        void saveNow();
       }
     };
     window.addEventListener("keydown", key);
@@ -1640,6 +1743,16 @@ function Workspace({
       }
       style={{ "--view-zoom": zoom / 100 } as React.CSSProperties}
     >
+      {saveNotice && (
+        <div className="manual-save-notice" role="status" aria-live="polite">
+          {saveNotice === "Salvando…" ? (
+            <LoaderCircle className="save-spinner" size={22} />
+          ) : saveNotice === "Salvo" ? (
+            <Check size={22} />
+          ) : null}
+          <span>{saveNotice}</span>
+        </div>
+      )}
       <header className="workspace-header">
         <button
           className="brand-button"
@@ -1794,7 +1907,7 @@ function Workspace({
       </header>
       {error && (
         <div className="save-error" role="alert">
-          {error} <button onClick={() => void flush()}>Tentar salvar</button>
+          {error} <button onClick={() => void saveNow()}>Tentar salvar</button>
           <button onClick={() => void exportFile("json")}>
             Exportar texto atual
           </button>
@@ -1915,7 +2028,7 @@ function Workspace({
             className="icon-button"
             aria-label="Salvar agora"
             title="Salvar (Ctrl/⌘+S)"
-            onClick={() => void flush()}
+            onClick={() => void saveNow()}
           >
             <Save size={17} />
           </button>

@@ -1,5 +1,5 @@
 import { dismissPrivacyNotice } from "./browser-support.mjs";
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -164,8 +164,7 @@ await step(
     await scenes.waitFor();
     await scenes.locator(".outline-list>button").first().click();
     await scenes.waitFor({ state: "hidden" });
-    assert.equal(
-      await page.getByLabel("Tipo do bloco", { exact: true }).inputValue(),
+    await expect(page.getByLabel("Tipo do bloco", { exact: true })).toHaveValue(
       "scene",
     );
     const drawer = await openNavigation();
@@ -278,6 +277,11 @@ await step(
     await page
       .getByRole("button", { name: /O último farol Um roteiro/ })
       .click();
+    await page
+      .getByRole("dialog", { name: /Roteiros de/ })
+      .locator(".project-script-list button")
+      .first()
+      .click();
     await page.locator(".screenplay mark").waitFor();
     assert.equal(await page.locator(".screenplay mark").innerText(), "lembra");
     await page.screenshot({ path: "artifacts/grifo.png" });
@@ -335,6 +339,11 @@ await step("Recarregar e restaurar perfil, projeto e textos", async () => {
   await page.getByRole("heading", { name: "Meus projetos" }).waitFor();
   await page.getByRole("button", { name: /O último farol Um roteiro/ }).click();
   await page
+    .getByRole("dialog", { name: /Roteiros de/ })
+    .locator(".project-script-list button")
+    .first()
+    .click();
+  await page
     .getByRole("heading", { name: "Primeiro tratamento", exact: true })
     .waitFor();
   assert.ok(
@@ -354,6 +363,11 @@ await step("Tema persistido por perfil", async () => {
   await page.getByRole("heading", { name: "Meus projetos" }).waitFor();
   assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
   await page.getByRole("button", { name: /O último farol Um roteiro/ }).click();
+  await page
+    .getByRole("dialog", { name: /Roteiros de/ })
+    .locator(".project-script-list button")
+    .first()
+    .click();
   await toggleTheme("Ativar tema escuro");
 });
 await step("Isolamento entre perfis", async () => {
@@ -374,6 +388,11 @@ await step("Isolamento entre perfis", async () => {
     .getByRole("button", { name: /Ana Ribeiro ana@example.com/ })
     .click();
   await page.getByRole("button", { name: /O último farol Um roteiro/ }).click();
+  await page
+    .getByRole("dialog", { name: /Roteiros de/ })
+    .locator(".project-script-list button")
+    .first()
+    .click();
 });
 await step(
   "Exportações e reimportações reais PDF/DOCX/FDX/Fountain; backup completo",
@@ -600,6 +619,11 @@ await step("Roteiro de várias páginas no editor e no PDF", async () => {
   await page.getByRole("heading", { name: "Meus projetos" }).waitFor();
   await page
     .getByRole("button", { name: /O último farol \(restaurado\) Um roteiro/ })
+    .click();
+  await page
+    .getByRole("dialog", { name: /Roteiros de/ })
+    .locator(".project-script-list button")
+    .first()
     .click();
   await selectDocument("Teste de paginação");
   await page
